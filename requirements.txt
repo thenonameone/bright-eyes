@@ -1,0 +1,52 @@
+# Bright Eyes - Python Dependencies
+# Advanced Network Discovery & Vulnerability Analysis Tool
+
+# Core networking and packet manipulation
+scapy>=2.4.5
+netifaces>=0.11.0
+python-nmap>=0.7.1
+
+# System and process monitoring
+psutil>=5.8.0
+
+# HTTP requests and API calls
+requests>=2.25.1
+
+# Terminal colors and formatting
+colorama>=0.4.4
+
+# Data manipulation and analysis
+pandas>=1.3.0
+numpy>=1.21.0
+
+# JSON and data serialization
+jsonschema>=4.0.0
+
+# Progress bars and UI enhancements
+tqdm>=4.62.0
+rich>=12.0.0
+
+# Network interface detection
+ifaddr>=0.1.7
+
+# Additional security tools (optional)
+# Uncomment if needed for specific features
+# python-libnmap>=0.7.0
+# shodan>=1.25.0
+# censys>=2.0.0
+
+# Development and testing dependencies (optional)
+# pytest>=6.2.0
+# pytest-cov>=3.0.0
+# flake8>=4.0.0
+# black>=22.0.0
+
+# Note: Some features require system-level tools:
+# - nmap (sudo apt install nmap)
+# - masscan (sudo apt install masscan) 
+# - aircrack-ng suite (for wireless features)
+# - tcpdump (for packet capture)
+#
+# On Kali Linux, most tools are pre-installed:
+# sudo apt update
+# sudo apt install python3-pip python3-scapy nmap masscan aircrack-ng tcpdump

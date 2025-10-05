@@ -1,0 +1,324 @@
+#!/usr/bin/env python3
+"""
+Bright Eyes - Advanced Network Discovery & Vulnerability Analysis Tool
+A comprehensive tool for discovering devices and analyzing vulnerabilities
+"""
+
+import sys
+import os
+
+# Add the script directory to Python path
+script_dir = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, script_dir)
+
+try:
+    from network_discovery_menu import InteractiveNetworkDiscovery
+    from network_discovery import NetworkDiscoveryTool
+    from vulnerability_analyzer import VulnerabilityAnalyzer
+    from off_network_demo import main as off_network_demo_main
+    from vuln_exploit_demo import main as vuln_demo_main
+except ImportError as e:
+    print(f"❌ Error importing modules: {e}")
+    print("Please ensure all Bright Eyes components are in the same directory:")
+    print("  - network_discovery.py")
+    print("  - network_discovery_menu.py") 
+    print("  - vulnerability_analyzer.py")
+    print("  - off_network_demo.py")
+    print("  - vuln_exploit_demo.py")
+    sys.exit(1)
+
+import argparse
+from datetime import datetime
+
+def print_banner():
+    """Print the Bright Eyes banner with green styling"""
+    # ANSI Color Codes
+    BRIGHT_GREEN = '\033[92m'
+    MATRIX_GREEN = '\033[38;5;46m'
+    GREEN = '\033[32m'
+    WHITE = '\033[97m'
+    RED = '\033[91m'
+    RESET = '\033[0m'
+    
+    # 16-bit ASCII art angel (enhanced with more colors and detail)
+    YELLOW = '\033[93m'
+    CYAN = '\033[96m'
+    BLUE = '\033[94m'
+    MAGENTA = '\033[95m'
+    LIGHT_BLUE = '\033[38;5;87m'
+    GOLD = '\033[38;5;220m'
+    SILVER = '\033[38;5;250m'
+    LIGHT_YELLOW = '\033[38;5;226m'
+    PINK = '\033[38;5;213m'
+    angel_art = f"""{MATRIX_GREEN}
+    ████████████████████████████████████████████████████████████████████████████
+    ██                          {BRIGHT_GREEN}👼 BRIGHT EYES 👼{MATRIX_GREEN}                          ██
+    ██                               {GOLD}✨{LIGHT_YELLOW}✨{GOLD}✨{MATRIX_GREEN}                               ██
+    ██                          {GOLD}✨{WHITE}████████{GOLD}✨{MATRIX_GREEN}                          ██
+    ██                      {GOLD}✨{WHITE}████{LIGHT_YELLOW}██{WHITE}████{GOLD}✨{MATRIX_GREEN}                      ██
+    ██                   {GOLD}✨{WHITE}██{LIGHT_YELLOW}████{WHITE}██{LIGHT_YELLOW}████{WHITE}██{GOLD}✨{MATRIX_GREEN}                   ██
+    ██                 {GOLD}✨{WHITE}██{LIGHT_YELLOW}██{WHITE}████{LIGHT_YELLOW}████{WHITE}████{LIGHT_YELLOW}██{WHITE}██{GOLD}✨{MATRIX_GREEN}                 ██
+    ██               {GOLD}✨{WHITE}██{LIGHT_YELLOW}████{WHITE}██{LIGHT_YELLOW}██{WHITE}██{LIGHT_YELLOW}██{WHITE}██{LIGHT_YELLOW}████{WHITE}██{GOLD}✨{MATRIX_GREEN}               ██
+    ██             {WHITE}██{LIGHT_YELLOW}██{WHITE}████{LIGHT_YELLOW}████{WHITE}██{LIGHT_YELLOW}██{WHITE}██{LIGHT_YELLOW}████{WHITE}████{LIGHT_YELLOW}██{WHITE}██{MATRIX_GREEN}             ██
+    ██            {WHITE}██{LIGHT_YELLOW}████{WHITE}██{LIGHT_YELLOW}██{WHITE}████{LIGHT_YELLOW}████{WHITE}████{LIGHT_YELLOW}██{WHITE}██{LIGHT_YELLOW}████{WHITE}██{MATRIX_GREEN}            ██
+    ██           {WHITE}██{LIGHT_YELLOW}██{WHITE}████{LIGHT_YELLOW}████{WHITE}██{LIGHT_YELLOW}██{WHITE}██{LIGHT_YELLOW}██{WHITE}████{LIGHT_YELLOW}████{WHITE}██{LIGHT_YELLOW}██{WHITE}██{MATRIX_GREEN}           ██
+    ██          {WHITE}██{LIGHT_YELLOW}████{WHITE}██{CYAN}██{WHITE}██{LIGHT_YELLOW}████{WHITE}██{LIGHT_YELLOW}██{WHITE}████{LIGHT_YELLOW}██{WHITE}██{CYAN}██{WHITE}██{LIGHT_YELLOW}████{WHITE}██{MATRIX_GREEN}          ██
+    ██          {WHITE}██{LIGHT_YELLOW}██{WHITE}████{CYAN}████{WHITE}██{LIGHT_YELLOW}██{WHITE}██{LIGHT_YELLOW}██{WHITE}██{CYAN}████{WHITE}████{LIGHT_YELLOW}██{WHITE}██{MATRIX_GREEN}          ██
+    ██           {WHITE}██{LIGHT_YELLOW}██{WHITE}██{CYAN}██{WHITE}██{CYAN}██{WHITE}██{LIGHT_YELLOW}██{WHITE}██{LIGHT_YELLOW}██{WHITE}██{CYAN}██{WHITE}██{CYAN}██{WHITE}██{LIGHT_YELLOW}██{WHITE}██{MATRIX_GREEN}           ██
+    ██            {WHITE}██{LIGHT_YELLOW}██{WHITE}██{CYAN}████{WHITE}██{LIGHT_YELLOW}████{WHITE}██{LIGHT_YELLOW}████{WHITE}██{CYAN}████{WHITE}██{LIGHT_YELLOW}██{WHITE}██{MATRIX_GREEN}            ██
+    ██             {WHITE}██{LIGHT_YELLOW}██{WHITE}██{CYAN}██{WHITE}██{LIGHT_YELLOW}██{WHITE}████{LIGHT_YELLOW}██{WHITE}██{CYAN}██{WHITE}██{LIGHT_YELLOW}██{WHITE}██{MATRIX_GREEN}             ██
+    ██              {WHITE}██{LIGHT_YELLOW}████{WHITE}██{LIGHT_YELLOW}████{WHITE}██{LIGHT_YELLOW}████{WHITE}██{LIGHT_YELLOW}████{WHITE}██{MATRIX_GREEN}              ██
+    ██               {WHITE}██{LIGHT_YELLOW}██{WHITE}██{LIGHT_YELLOW}██{WHITE}██████{LIGHT_YELLOW}██{WHITE}██{LIGHT_YELLOW}██{WHITE}██{MATRIX_GREEN}               ██
+    ██                {WHITE}██{LIGHT_YELLOW}██{WHITE}████████████{LIGHT_YELLOW}██{WHITE}██{MATRIX_GREEN}                ██
+    ██                 {WHITE}██{LIGHT_YELLOW}██{WHITE}████{PINK}██{WHITE}████{LIGHT_YELLOW}██{WHITE}██{MATRIX_GREEN}                 ██
+    ██                  {WHITE}██{LIGHT_YELLOW}██{WHITE}██{PINK}████{WHITE}██{LIGHT_YELLOW}██{WHITE}██{MATRIX_GREEN}                  ██
+    ██                   {WHITE}██{LIGHT_YELLOW}██{PINK}██{WHITE}██{PINK}██{LIGHT_YELLOW}██{WHITE}██{MATRIX_GREEN}                   ██
+    ██                    {WHITE}██{LIGHT_YELLOW}██{WHITE}████{LIGHT_YELLOW}██{WHITE}██{MATRIX_GREEN}                    ██
+    ██                     {WHITE}██{LIGHT_YELLOW}████{WHITE}██{MATRIX_GREEN}                     ██
+    ██                   {WHITE}██{LIGHT_YELLOW}██{WHITE}██{LIGHT_YELLOW}████{WHITE}██{LIGHT_YELLOW}██{WHITE}██{MATRIX_GREEN}                   ██
+    ██                 {WHITE}██{LIGHT_YELLOW}██{WHITE}██{LIGHT_YELLOW}██{WHITE}████{LIGHT_YELLOW}██{WHITE}██{LIGHT_YELLOW}██{WHITE}██{MATRIX_GREEN}                 ██
+    ██               {WHITE}██{LIGHT_YELLOW}██{WHITE}██{LIGHT_YELLOW}████{WHITE}██{LIGHT_YELLOW}██{WHITE}██{LIGHT_YELLOW}████{WHITE}██{LIGHT_YELLOW}██{WHITE}██{MATRIX_GREEN}               ██
+    ██             {WHITE}██{LIGHT_YELLOW}██{WHITE}██{LIGHT_YELLOW}██{WHITE}████{LIGHT_YELLOW}████{WHITE}████{LIGHT_YELLOW}██{WHITE}██{LIGHT_YELLOW}██{WHITE}██{MATRIX_GREEN}             ██
+    ██           {WHITE}██{LIGHT_YELLOW}██{WHITE}██{LIGHT_YELLOW}████{WHITE}██{LIGHT_YELLOW}██{WHITE}████{LIGHT_YELLOW}██{WHITE}██{LIGHT_YELLOW}████{WHITE}██{LIGHT_YELLOW}██{WHITE}██{MATRIX_GREEN}           ██
+    ██         {WHITE}██{LIGHT_YELLOW}██{WHITE}██{LIGHT_YELLOW}██{WHITE}████{LIGHT_YELLOW}████{WHITE}██{LIGHT_YELLOW}████{WHITE}████{LIGHT_YELLOW}██{WHITE}██{LIGHT_YELLOW}██{WHITE}██{MATRIX_GREEN}         ██
+    ██       {WHITE}██{LIGHT_YELLOW}██{WHITE}██{LIGHT_YELLOW}████{WHITE}██{LIGHT_YELLOW}██{WHITE}████{LIGHT_YELLOW}████{WHITE}████{LIGHT_YELLOW}██{WHITE}██{LIGHT_YELLOW}████{WHITE}██{LIGHT_YELLOW}██{WHITE}██{MATRIX_GREEN}       ██
+    ██     {WHITE}██{LIGHT_YELLOW}██{WHITE}██{LIGHT_YELLOW}██{WHITE}████{LIGHT_YELLOW}████{WHITE}██{LIGHT_YELLOW}██{WHITE}██{LIGHT_YELLOW}██{WHITE}██{LIGHT_YELLOW}████{WHITE}████{LIGHT_YELLOW}██{WHITE}██{LIGHT_YELLOW}██{WHITE}██{MATRIX_GREEN}     ██
+    ██   {WHITE}██{LIGHT_YELLOW}██{WHITE}██{LIGHT_YELLOW}████{WHITE}██{LIGHT_YELLOW}██{WHITE}████{LIGHT_YELLOW}████{WHITE}██{LIGHT_YELLOW}██{WHITE}██{LIGHT_YELLOW}████{WHITE}████{LIGHT_YELLOW}██{WHITE}██{LIGHT_YELLOW}████{WHITE}██{LIGHT_YELLOW}██{WHITE}██{MATRIX_GREEN}   ██
+    ██ {WHITE}██{LIGHT_YELLOW}██{WHITE}██{LIGHT_YELLOW}██{WHITE}████{LIGHT_YELLOW}████{WHITE}██{LIGHT_YELLOW}██{WHITE}████{LIGHT_YELLOW}████{WHITE}██{LIGHT_YELLOW}██{WHITE}████{LIGHT_YELLOW}████{WHITE}██{LIGHT_YELLOW}██{WHITE}██{LIGHT_YELLOW}██{WHITE}██{MATRIX_GREEN} ██
+    ██{WHITE}██{LIGHT_YELLOW}████{WHITE}██{LIGHT_YELLOW}██{WHITE}██{LIGHT_YELLOW}██{WHITE}████{LIGHT_YELLOW}████{WHITE}██{LIGHT_YELLOW}██{WHITE}████{LIGHT_YELLOW}██{WHITE}██{LIGHT_YELLOW}████{WHITE}████{LIGHT_YELLOW}██{WHITE}██{LIGHT_YELLOW}██{WHITE}██{LIGHT_YELLOW}████{WHITE}██{MATRIX_GREEN}██
+    ████████████████████████████████████████████████████████████████████████████{RESET}
+    """
+    
+    banner = f"""{angel_art}
+{BRIGHT_GREEN}╔══════════════════════════════════════════════════════════════════════╗
+║{MATRIX_GREEN}              Advanced Network Discovery & Vulnerability Analysis     {BRIGHT_GREEN}║
+╠══════════════════════════════════════════════════════════════════════╣
+║{GREEN}  🌐 Network Discovery     📡 Off-Network Detection                   {BRIGHT_GREEN}║
+║{GREEN}  🔥 Vulnerability Analysis 🎯 Exploit Suggestions                    {BRIGHT_GREEN}║
+║{GREEN}  📊 Risk Assessment       🛠️  Kali Tools Integration               {BRIGHT_GREEN}║
+╚══════════════════════════════════════════════════════════════════════╝{RESET}
+    """
+    print(banner)
+
+def print_quick_help():
+    """Print quick usage help"""
+    help_text = """
+🚀 BRIGHT EYES - Quick Start Guide
+
+INTERACTIVE MODE (Recommended):
+  bright-eyes                    # Launch interactive menu system
+  bright-eyes --menu            # Same as above
+
+COMMAND LINE MODES:
+  bright-eyes --scan            # Quick network scan
+  bright-eyes --comprehensive   # Full scan with all methods
+  bright-eyes --off-network     # Focus on off-network device discovery
+  bright-eyes --vulnerabilities # Vulnerability analysis demo
+  bright-eyes --passive         # Passive discovery only
+  bright-eyes --wireless        # Wireless device discovery
+
+ADVANCED OPTIONS:
+  bright-eyes --scan -n 192.168.1.0/24  # Scan specific network
+  bright-eyes --scan -t syn             # SYN scan type
+  bright-eyes --scan -v                 # Verbose output
+  bright-eyes --scan -o results         # Export results
+
+EXAMPLES:
+  bright-eyes                                    # Interactive menu
+  bright-eyes --scan -v -n 192.168.1.0/24      # Verbose scan of network
+  bright-eyes --comprehensive -o full_scan      # Complete analysis with export
+  bright-eyes --vulnerabilities                 # Vulnerability demo
+  
+Use 'bright-eyes --help' for full options or just run 'bright-eyes' for the menu!
+    """
+    print(help_text)
+
+def main():
+    parser = argparse.ArgumentParser(
+        prog='bright-eyes',
+        description='Bright Eyes - Advanced Network Discovery & Vulnerability Analysis Tool',
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""
+Examples:
+  bright-eyes                                    # Interactive menu (recommended)
+  bright-eyes --scan -v -n 192.168.1.0/24      # Scan specific network
+  bright-eyes --comprehensive -o full_report    # Complete analysis
+  bright-eyes --vulnerabilities                 # Vulnerability analysis demo
+  bright-eyes --off-network                     # Off-network discovery demo
+        """
+    )
+    
+    # Main mode selection
+    mode_group = parser.add_mutually_exclusive_group()
+    mode_group.add_argument('--menu', action='store_true', 
+                           help='Launch interactive menu system (default)')
+    mode_group.add_argument('--scan', action='store_true',
+                           help='Perform network discovery scan')
+    mode_group.add_argument('--comprehensive', action='store_true',
+                           help='Comprehensive scan with all methods')
+    mode_group.add_argument('--off-network', action='store_true',
+                           help='Off-network device discovery demo')
+    mode_group.add_argument('--vulnerabilities', action='store_true',
+                           help='Vulnerability analysis demo')
+    mode_group.add_argument('--passive', action='store_true',
+                           help='Passive discovery only')
+    mode_group.add_argument('--wireless', action='store_true',
+                           help='Wireless device discovery')
+    mode_group.add_argument('--quick-help', action='store_true',
+                           help='Show quick usage guide')
+    
+    # Scan options
+    parser.add_argument('-n', '--network', action='append',
+                       help='Network range to scan (can use multiple times)')
+    parser.add_argument('-t', '--scan-type', choices=['ping', 'syn', 'comprehensive', 'fast'],
+                       default='ping', help='Type of scan to perform')
+    parser.add_argument('-v', '--verbose', action='store_true',
+                       help='Enable verbose output')
+    parser.add_argument('-o', '--output', help='Output filename prefix for exports')
+    parser.add_argument('--format', choices=['console', 'json', 'csv', 'all'],
+                       default='console', help='Output format')
+    parser.add_argument('--no-passive', action='store_true',
+                       help='Disable passive discovery methods')
+    parser.add_argument('--no-wireless', action='store_true',
+                       help='Disable wireless discovery')
+    
+    args = parser.parse_args()
+    
+    # If no arguments provided, default to interactive menu
+    if len(sys.argv) == 1:
+        args.menu = True
+    
+    # Print banner for all modes except quick help
+    if not args.quick_help:
+        print_banner()
+        print(f"🕒 Started: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+        print()
+    
+    # Handle different modes
+    try:
+        if args.quick_help:
+            print_quick_help()
+            
+        elif args.menu or (not any([args.scan, args.comprehensive, args.off_network, 
+                                   args.vulnerabilities, args.passive, args.wireless])):
+            print("🎯 Launching Interactive Menu System...")
+            print("Use the menu to access all Bright Eyes capabilities!")
+            print()
+            app = InteractiveNetworkDiscovery()
+            app.run()
+            
+        elif args.off_network:
+            print("🌟 Launching Off-Network Device Discovery Demo...")
+            print()
+            off_network_demo_main()
+            
+        elif args.vulnerabilities:
+            print("🔥 Launching Vulnerability Analysis Demo...")
+            print()
+            vuln_demo_main()
+            
+        elif args.scan or args.comprehensive or args.passive or args.wireless:
+            print("🚀 Launching Network Discovery Scan...")
+            print()
+            
+            # Determine scan configuration
+            if args.comprehensive:
+                scan_type = 'comprehensive'
+                enable_wireless = True
+                enable_passive = True
+                print("📊 Mode: Comprehensive (all methods)")
+            elif args.passive:
+                scan_type = 'ping'
+                enable_wireless = False
+                enable_passive = True
+                networks = ['127.0.0.1/32']  # Minimal scanning for passive mode
+                print("📡 Mode: Passive Discovery Only")
+            elif args.wireless:
+                scan_type = 'ping'
+                enable_wireless = True
+                enable_passive = False
+                print("📶 Mode: Wireless Discovery")
+            else:  # args.scan
+                scan_type = args.scan_type
+                enable_wireless = not args.no_wireless
+                enable_passive = not args.no_passive
+                print(f"🔍 Mode: Network Scan ({scan_type})")
+            
+            if args.network:
+                networks = args.network
+                print(f"🎯 Target Networks: {', '.join(networks)}")
+            elif not args.passive:
+                networks = None
+                print("🎯 Target Networks: Auto-detected")
+            
+            print(f"🔊 Verbose: {'Enabled' if args.verbose else 'Disabled'}")
+            print(f"📶 Wireless: {'Enabled' if enable_wireless else 'Disabled'}")
+            print(f"📡 Passive: {'Enabled' if enable_passive else 'Disabled'}")
+            print()
+            
+            # Initialize discovery tool
+            discovery = NetworkDiscoveryTool(
+                verbose=args.verbose,
+                output_format=args.format
+            )
+            
+            # Run the scan
+            results = discovery.comprehensive_scan(
+                target_networks=networks if 'networks' in locals() else args.network,
+                enable_wireless=enable_wireless,
+                enable_passive=enable_passive,
+                scan_type=scan_type
+            )
+            
+            # Display results
+            if args.format in ['console', 'all']:
+                discovery.print_results(results)
+            
+            # Export if requested
+            if args.format in ['json', 'csv', 'all'] or args.output:
+                json_file, csv_file = discovery.export_results(results, args.output)
+                print(f"\n📁 Results exported to: {json_file}, {csv_file}")
+            
+            # Offer vulnerability analysis for discovered devices
+            devices = results.get('devices', [])
+            if devices and len(devices) > 0:
+                print(f"\n🎯 Found {len(devices)} devices. Would you like to analyze them for vulnerabilities?")
+                try:
+                    response = input("Analyze vulnerabilities? (y/n): ").strip().lower()
+                    if response == 'y':
+                        print("\n🔥 Starting vulnerability analysis...")
+                        vuln_results = discovery.analyze_vulnerabilities(results)
+                        if vuln_results:
+                            discovery.print_vulnerability_summary(vuln_results)
+                            
+                            # Export vulnerability results if requested
+                            if args.output:
+                                timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+                                vuln_file = f"{args.output}_vulnerabilities_{timestamp}.json"
+                                report_file = f"{args.output}_security_report_{timestamp}.txt"
+                                
+                                import json
+                                with open(vuln_file, 'w') as f:
+                                    json.dump(vuln_results, f, indent=2, default=str)
+                                
+                                with open(report_file, 'w') as f:
+                                    f.write(vuln_results.get('security_report', ''))
+                                
+                                print(f"🔥 Vulnerability analysis exported to: {vuln_file}, {report_file}")
+                        
+                except (KeyboardInterrupt, EOFError):
+                    print("\n👋 Vulnerability analysis skipped.")
+        
+        print(f"\n✅ Bright Eyes operation completed at {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+        print("🔍 Thank you for using Bright Eyes!")
+        
+    except KeyboardInterrupt:
+        print("\n\n👋 Bright Eyes interrupted by user. Goodbye!")
+        sys.exit(0)
+    except Exception as e:
+        print(f"\n❌ Bright Eyes encountered an error: {e}")
+        print("Please check that all required components are installed and accessible.")
+        sys.exit(1)
+
+if __name__ == "__main__":
+    main()
